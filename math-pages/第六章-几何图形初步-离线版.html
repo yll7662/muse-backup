@@ -1,0 +1,956 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>第六章 几何图形初步（Windows离线版）</title>
+<style>
+  :root{
+    color-scheme: light dark;
+    --bg:#fbfcfe; --surface:#ffffff; --text:#1e3a5f; --dim:#5b6b82;
+    --border:#dbe6f2; --accent:#e4572e; --teal:#0e9594; --ink:#1e3a5f;
+    --grid:#e3edf8; --soft:#eef4fb; --radius:14px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0d1622; --surface:#152335; --text:#e6eef8; --dim:#9db2c9;
+      --border:#2a405c; --accent:#ff7a4d; --teal:#2fd4d2; --ink:#cfe2f5;
+      --grid:#1b2f47; --soft:#1a2c44;
+    }
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0; color:var(--text);
+    font-family:"Microsoft YaHei","PingFang SC","Hiragino Sans GB",system-ui,sans-serif;
+    background:
+      linear-gradient(var(--grid) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid) 1px, transparent 1px),
+      var(--bg);
+    background-size:26px 26px;
+    padding-bottom:max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px));
+  }
+  .serif{font-family:"SimSun","Songti SC","STSong",serif}
+  button,[role="button"],select,summary,input:not([type="checkbox"],[type="radio"]){min-height:2.25rem}
+  button{font:inherit;cursor:pointer;color:inherit}
+  input[type="range"]{accent-color:var(--accent);width:100%;height:2rem}
+  header.top{
+    position:sticky;top:0;z-index:10;border-bottom:1px solid var(--border);
+    background:var(--bg);
+  }
+  nav.bar{max-width:48rem;margin:0 auto;display:flex;flex-wrap:wrap;align-items:center;gap:.15rem;padding:.5rem .75rem}
+  nav.bar a{color:inherit;text-decoration:none;border-radius:999px;padding:.45rem .65rem;font-size:.9rem;font-weight:500}
+  nav.bar a:hover{background:var(--soft)}
+  nav.bar .prog{margin-left:auto;font-size:.85rem;color:var(--dim)}
+  .pbar{height:4px;background:var(--soft)}
+  .pbar>div{height:100%;background:var(--teal);width:0;transition:width .3s}
+  main{max-width:48rem;margin:0 auto;padding:0 1rem 4rem}
+  .kicker{font-size:.85rem;font-weight:700;letter-spacing:.15em;color:var(--accent);margin:0}
+  h1{font-size:2.6rem;line-height:1.15;margin:.5rem 0 0}
+  @media(min-width:640px){h1{font-size:3.2rem}}
+  .lede{margin:.8rem 0 0;max-width:36rem;font-size:15px;line-height:1.7;color:var(--dim)}
+  .lede b{color:var(--text)}
+  .chips{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:1rem;font-size:.85rem}
+  .chips span{border:1px solid var(--border);background:var(--surface);border-radius:999px;padding:.3rem .75rem}
+  section.ch{scroll-margin-top:5.5rem;padding:2rem 0}
+  .sec-head{display:flex;align-items:flex-start;justify-content:space-between;gap:.75rem}
+  .sec-head h2{font-size:1.9rem;margin:.25rem 0 0}
+  .sec-head .sub{margin:.3rem 0 0;font-size:.85rem;color:var(--dim)}
+  .checkin{flex-shrink:0;border-radius:999px;border:1px solid var(--border);background:var(--surface);color:var(--dim);padding:.4rem .8rem;font-size:.85rem;font-weight:500}
+  .checkin.done{border-color:var(--teal);background:var(--teal);color:#fff}
+  .stack{margin-top:1.25rem;display:flex;flex-direction:column;gap:1.25rem}
+  .card{border:1px solid var(--border);background:var(--surface);border-radius:var(--radius);padding:1rem;box-shadow:0 1px 3px rgba(30,58,95,.06)}
+  @media(min-width:640px){.card{padding:1.25rem}}
+  .card h3{font-size:1.15rem;margin:0 0 .75rem}
+  .card p{font-size:15px;line-height:1.7}
+  .key{background:var(--soft);border-radius:.5rem;padding:.5rem .75rem;font-size:15px;line-height:1.7;margin:.5rem 0 0}
+  .key .tag{font-weight:700;color:var(--accent);margin-right:.3rem}
+  .quick{border:1px dashed var(--border);border-radius:.5rem;padding:.75rem;margin-top:.5rem}
+  .quick p{margin:0;font-size:15px;font-weight:500}
+  .opts{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.6rem}
+  .opt{border-radius:999px;border:1px solid var(--border);background:var(--surface);padding:.4rem .9rem;font-size:.9rem}
+  .opt.right{border-color:var(--teal);background:var(--teal);color:#fff}
+  .opt.wrong{border-color:var(--accent);background:var(--accent);color:#fff}
+  .opt.dim{opacity:.55}
+  .opt.picked{border-color:var(--ink);background:var(--ink);color:#fff}
+  .fb{margin:.6rem 0 0;font-size:.9rem}
+  .tabs{display:flex;flex-wrap:wrap;gap:.5rem}
+  .tab{border-radius:999px;border:1px solid var(--border);background:var(--surface);padding:.4rem 1rem;font-size:.9rem;font-weight:500}
+  .tab.on{border-color:var(--ink);background:var(--ink);color:#fff}
+  svg{display:block;margin:0 auto;max-width:100%;height:auto}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem;text-align:center;font-size:.9rem;margin-top:.6rem}
+  .grid4{display:grid;grid-template-columns:repeat(2,1fr);gap:.5rem;text-align:center;font-size:.9rem;margin-top:.6rem}
+  @media(min-width:640px){.grid4{grid-template-columns:repeat(4,1fr)}}
+  .cell{background:var(--soft);border-radius:.5rem;padding:.5rem .4rem}
+  .cell .k{font-size:.75rem;color:var(--dim);display:block}
+  .cell .v{font-weight:500;display:block;margin-top:.15rem}
+  .flexrow{display:flex;flex-direction:column;align-items:center;gap:.6rem}
+  @media(min-width:640px){.flexrow{flex-direction:row;gap:1.5rem}.flexrow .grow{flex:1;width:100%}}
+  .big-btn{border-radius:999px;border:none;padding:.65rem 1.6rem;font-weight:600;color:#fff}
+  .btn-teal{background:var(--teal)} .btn-accent{background:var(--accent)} .btn-ink{background:var(--ink);color:#fff}
+  .btn-ghost{border-radius:999px;border:1px solid var(--border);background:var(--surface);padding:.5rem 1.4rem}
+  .center{text-align:center}
+  .muted{color:var(--dim);font-size:.85rem}
+  .num-input{width:6rem;border:1px solid var(--border);background:var(--surface);color:inherit;border-radius:.5rem;padding:.5rem .6rem;text-align:center;font-size:1.1rem}
+  .num-input.sm{width:4.5rem}
+  .inline-flex{display:flex;flex-wrap:wrap;align-items:center;gap:.45rem}
+  ul.tight{margin:0;padding-left:1.2rem;font-size:15px;line-height:1.75}
+  ul.tight li{margin:.35rem 0}
+  .offline{border:2px solid var(--teal);background:var(--surface);border-radius:var(--radius);padding:1rem 1.1rem;margin-top:1.5rem}
+  .offline h2{font-size:1.2rem;margin:0 0 .5rem}
+  .offline ol{margin:.4rem 0;padding-left:1.3rem;font-size:15px;line-height:1.75}
+  .offline .row{display:flex;flex-wrap:wrap;gap:.6rem;margin-top:.7rem}
+  .heightgrid{display:grid;grid-template-columns:repeat(3,3rem);gap:.25rem;justify-content:center}
+  .heightgrid div{height:3rem;display:flex;align-items:center;justify-content:center;border-radius:.4rem;border:1px solid var(--teal);background:var(--soft);font-size:1.1rem;font-weight:700}
+  .heightgrid div.empty{border-style:dashed;border-color:var(--border);background:transparent;color:var(--dim)}
+  .viewgrid{display:flex;flex-direction:column;align-items:center;gap:.25rem;margin-top:.75rem}
+  .viewgrid .vr{display:flex;gap:.25rem}
+  .viewgrid .vc{width:2.5rem;height:2.5rem;border-radius:.25rem;border:1px solid transparent}
+  .viewgrid .vc.on{border-color:var(--accent);background:var(--accent);opacity:.85}
+  .net{display:grid;grid-template-columns:repeat(4,3.5rem);gap:.4rem;justify-content:center;margin-top:.75rem}
+  .net button{height:3.5rem;border-radius:.4rem;border:2px solid var(--border);background:var(--soft);font-size:1.25rem;font-weight:700}
+  .net button.picked{border-color:var(--accent);background:var(--accent);color:#fff}
+  .net button.opp{border-color:var(--teal);background:var(--teal);color:#fff}
+  .net .blank{height:3.5rem}
+  .quiz-q{border:1px solid var(--border);border-radius:.5rem;padding:.8rem;margin-top:1rem}
+  .quiz-q p{margin:0;font-weight:500;font-size:15px}
+  .submit{width:100%;border:none;border-radius:999px;background:var(--accent);color:#fff;padding:.85rem;font-weight:700;font-size:1rem;margin-top:1.2rem}
+  .submit:disabled{opacity:.4;cursor:not-allowed}
+  label.slider{display:block;font-size:.9rem;margin-top:.4rem;line-height:1.7}
+  .scale{display:flex;justify-content:space-between;font-size:.75rem;color:var(--dim)}
+  @media print{header.top,.offline .row{display:none}body{background:#fff}}
+</style>
+</head>
+<body>
+<header class="top">
+  <nav class="bar" aria-label="章节导航">
+    <a href="#s61" data-nav="6.1">6.1 图形</a>
+    <a href="#s62" data-nav="6.2">6.2 线</a>
+    <a href="#s63" data-nav="6.3">6.3 角</a>
+    <a href="#s64" data-nav="6.4">6.4 纸盒</a>
+    <a href="#review" data-nav="review">复习</a>
+    <a href="#quiz">闯关</a>
+    <span class="prog" id="progText">进度 0/4</span>
+  </nav>
+  <div class="pbar"><div id="progBar"></div></div>
+</header>
+
+<main>
+  <div style="padding-top:2rem">
+    <p class="kicker">人教版 · 七年级上册 · 数学</p>
+    <h1 class="serif">第六章<br />几何图形初步</h1>
+    <p class="lede">从这一章起，数学开始研究「形」。整章只有一条主线：<b>点 → 线 → 角</b>。先认识立体图形，再把线研究透，最后玩转角。每一节都有能拖、能点的演示，学完一节就打个卡。</p>
+    <div class="chips">
+      <span>6.1 立体与平面 · 三视图 · 展开图</span>
+      <span>6.2 直线射线线段 · 中点</span>
+      <span>6.3 角 · 度分秒 · 余角补角</span>
+      <span>6.4 课题学习 · 长方体包装纸盒</span>
+    </div>
+  </div>
+
+  <div class="offline" id="offlineBox">
+    <h2 class="serif">在 Windows 电脑上离线使用</h2>
+    <ol>
+      <li>点下面的按钮，把这一章保存成一个文件（<b>第六章-几何图形初步-离线版.html</b>）。</li>
+      <li>把文件拷到电脑上（U 盘、微信文件传输都可以），<b>双击</b>就能用 Edge 或 Chrome 打开。</li>
+      <li>不用安装软件、不用联网，全部演示和练习都在这一个文件里。</li>
+      <li>打卡进度和闯关最佳成绩保存在这台电脑的浏览器里，下次双击打开接着学；换电脑时可用「导出进度 / 导入进度」搬过去。</li>
+    </ol>
+    <div class="row">
+      <button type="button" class="big-btn btn-teal" id="downloadBtn">下载离线文件（单个 HTML）</button>
+      <button type="button" class="btn-ghost" id="exportBtn">导出进度</button>
+      <button type="button" class="btn-ghost" id="importBtn">导入进度</button>
+      <input type="file" id="importFile" accept=".json,application/json" hidden />
+    </div>
+    <p class="muted" id="offlineMsg" role="status" style="margin:.6rem 0 0"></p>
+  </div>
+
+  <div class="card" style="margin-top:1.5rem">
+    <h3 class="serif">作图台 · 拖动滑杆，转动这条边</h3>
+    <div class="flexrow">
+      <svg id="angleSvg" viewBox="0 0 230 175" width="300" role="img" aria-label="可拖动的角"></svg>
+      <div class="grow" style="width:100%">
+        <p id="angleInfo" style="margin:.3rem 0"></p>
+        <p id="angleYu" style="margin:.3rem 0"></p>
+        <p id="angleBu" style="margin:.3rem 0"></p>
+        <input type="range" id="angleRange" min="5" max="180" step="5" value="55" aria-label="角的度数" />
+        <div class="scale"><span>锐角 &lt;90°</span><span>直角 =90°</span><span>钝角 &gt;90°</span><span>平角 =180°</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 6.1 -->
+  <section class="ch" id="s61">
+    <div class="sec-head">
+      <div>
+        <p class="kicker">6.1</p>
+        <h2 class="serif">几何图形</h2>
+        <p class="sub">立体图形与平面图形 · 从不同方向看 · 展开图 · 点线面体</p>
+      </div>
+      <button type="button" class="checkin" data-check="6.1" aria-pressed="false">学完打卡</button>
+    </div>
+    <div class="stack">
+      <div class="card">
+        <h3 class="serif">先分清：立体图形 vs 平面图形</h3>
+        <p>各部分<b>不都在同一平面内</b>的是<b>立体图形</b>（柱体、锥体、球体）；各部分<b>都在同一平面内</b>的是<b>平面图形</b>（线段、角、三角形、圆……）。来分一分：</p>
+        <div id="classifyBox"></div>
+        <p class="key"><span class="tag">要点</span>立体图形分类：<b>柱体</b>（圆柱、棱柱）、<b>锥体</b>（圆锥、棱锥）、<b>球体</b>。棱柱的两个底面是形状相同的多边形，侧面是长方形；棱锥只有一个底面，侧面是三角形。</p>
+        <p class="key"><span class="tag">要点</span>立体图形与平面图形互相联系：立体图形的某些面是平面图形；从不同方向看立体图形，得到平面图形；把立体图形展开，也得到平面图形。</p>
+      </div>
+
+      <div class="card">
+        <h3 class="serif">从不同方向看立体图形</h3>
+        <p>一堆小正方体摆成下图（数字表示这一摞叠了几层，上面一行是后排）。点按钮，看它从不同方向的样子——<b>同一堆积木，换个方向看，形状就变了</b>。</p>
+        <div class="flexrow" style="justify-content:space-around">
+          <div>
+            <div class="heightgrid" id="heightGrid" aria-label="小正方体高度图"></div>
+            <p class="muted center">俯视位置图（数字=层数）· 下边是前面</p>
+          </div>
+          <div>
+            <div class="tabs" role="group" aria-label="选择观察方向" id="viewTabs">
+              <button type="button" class="tab on" data-view="front">从前面看</button>
+              <button type="button" class="tab" data-view="left">从左面看</button>
+              <button type="button" class="tab" data-view="top">从上面看</button>
+            </div>
+            <div class="viewgrid" id="viewGrid"></div>
+            <p class="muted center" id="viewLabel"></p>
+          </div>
+        </div>
+        <p class="key"><span class="tag">要点</span>从前面看，每一列的高度 = 这一列前后几摞中<b>最高</b>的那摞；从左面看同理。被挡住的积木不画，但决定高度。</p>
+      </div>
+
+      <div class="card">
+        <h3 class="serif">立体图形的展开图</h3>
+        <p>这是正方体的展开图。点任意一个面，看哪个面和它<b>相对</b>（折起来后正对面、永不相邻）。</p>
+        <div class="net" id="netGrid"></div>
+        <p class="center" id="netMsg" role="status">试试点「前」——它的相对面藏在哪？</p>
+        <p class="key"><span class="tag">要点</span>正方体展开图共 <b>11 种</b>。判断能不能折成正方体：记住「一线不过四」（同一行最多 4 个面）、「田凹应弃之」（出现田字格或凹字形就不能折）。</p>
+        <p class="key"><span class="tag">要点</span>圆柱展开：两个圆 + 一个长方形；圆锥展开：一个圆 + 一个扇形。</p>
+      </div>
+
+      <div class="card">
+        <h3 class="serif">点、线、面、体</h3>
+        <div class="tabs" role="group" aria-label="选择运动类型" id="motionTabs">
+          <button type="button" class="tab on" data-motion="0">点动成线</button>
+          <button type="button" class="tab" data-motion="1">线动成面</button>
+          <button type="button" class="tab" data-motion="2">面动成体</button>
+        </div>
+        <svg id="motionSvg" viewBox="0 0 320 130" width="380" role="img" aria-label="点线面体运动演示"></svg>
+        <p id="motionText"></p>
+        <p class="key"><span class="tag">要点</span>体由<b>面</b>围成，面有<b>平面</b>和<b>曲面</b>；面与面相交成<b>线</b>，线与线相交成<b>点</b>。几何图形都是由点、线、面、体组成的，<b>点是构成图形的基本元素</b>。</p>
+        <div class="quick" data-quick='{"q":"圆锥有几个面？分别是什么面？","options":["1 个曲面","2 个面：1 个平面 + 1 个曲面","2 个平面"],"answer":1,"explain":"底面是圆（平面），侧面是曲面，共 2 个面。"}'></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6.2 -->
+  <section class="ch" id="s62">
+    <div class="sec-head">
+      <div>
+        <p class="kicker">6.2</p>
+        <h2 class="serif">直线、射线、线段</h2>
+        <p class="sub">两点确定一条直线 · 两点之间线段最短 · 线段的比较与中点</p>
+      </div>
+      <button type="button" class="checkin" data-check="6.2" aria-pressed="false">学完打卡</button>
+    </div>
+    <div class="stack">
+      <div class="card">
+        <h3 class="serif">三种线，一次分清</h3>
+        <div class="tabs" role="group" aria-label="选择图形类型" id="lineTabs">
+          <button type="button" class="tab" data-line="line">直线</button>
+          <button type="button" class="tab" data-line="ray">射线</button>
+          <button type="button" class="tab on" data-line="segment">线段</button>
+        </div>
+        <svg id="lineSvg" viewBox="0 0 340 110" width="420" role="img" aria-label="直线射线线段演示"></svg>
+        <div class="grid4" id="lineInfo"></div>
+        <p class="key"><span class="tag">要点</span>基本事实：<b>经过两点有一条直线，并且只有一条直线</b>（两点确定一条直线）。植树时定两棵树的位置、木工弹墨线，用的都是它。</p>
+        <p class="key"><span class="tag">要点</span>线段是直线的一部分，射线也是直线的一部分。数线段条数：n 个点在同一直线上，共 n(n−1)/2 条线段。</p>
+        <div class="quick" data-quick='{"q":"直线上依次有 A、B、C、D 四个点，一共能数出几条线段？","options":["4 条","6 条","8 条"],"answer":1,"explain":"AB、AC、AD、BC、BD、CD，共 6 条；公式 4×3÷2=6。"}'></div>
+      </div>
+
+      <div class="card">
+        <h3 class="serif">两点之间，线段最短</h3>
+        <svg id="shortSvg" viewBox="0 0 340 150" width="420" role="img" aria-label="两点之间线段最短演示"></svg>
+        <input type="range" id="shortRange" min="0" max="105" step="5" value="70" aria-label="绕行点高度" />
+        <p id="shortText"></p>
+        <p class="key"><span class="tag">要点</span>基本事实：<b>两点的所有连线中，线段最短</b>。连接两点间的<b>线段的长度</b>，叫做这两点间的<b>距离</b>。草坪上被踩出的小路、把弯曲公路改直，都是它在起作用。</p>
+      </div>
+
+      <div class="card">
+        <h3 class="serif">线段的比较、和差与中点</h3>
+        <p>比较线段长短有两种方法：<b>度量法</b>（用刻度尺量）和<b>叠合法</b>（把一条移到另一条上比）。用圆规截取一条线段等于已知线段，叫做<b>作一条线段等于已知线段</b>。</p>
+        <p>线段 AB = 12，点 C 在 AB 上移动。M 是 AC 的中点，N 是 CB 的中点。拖动 C，盯住 <b>MN 的长度</b>——它变不变？</p>
+        <svg id="midSvg" viewBox="0 0 340 120" width="440" role="img" aria-label="双中点演示"></svg>
+        <input type="range" id="midRange" min="1" max="11" step="0.5" value="4" aria-label="点 C 的位置（AC 长度）" />
+        <div class="grid3" id="midInfo"></div>
+        <p class="key"><span class="tag">要点</span>中点把线段分成相等的两段：M 是 AB 中点 ⇔ AM = MB = ½AB。线段的和差：AC + CB = AB（C 在 AB 上时）。</p>
+        <p class="key"><span class="tag">要点</span><b>双中点模型</b>：M、N 分别是 AC、CB 的中点，则 MN = ½AB，与 C 的位置无关。考试里见到「两个中点」，先想这条。</p>
+        <p class="key"><span class="tag">要点</span><b>分类讨论</b>：题目只说「点 C 在直线 AB 上」而没给图时，C 可能在线段内、也可能在线段外，要分两种情况——这是本章最容易丢分的地方。</p>
+        <div class="quick" data-quick='{"q":"A、B、C 三点在同一直线上，AB = 6，BC = 4，则 AC 的长是？","options":["10","2","10 或 2"],"answer":2,"explain":"C 在 B 外侧时 AC=10；C 在 A、B 之间时 AC=2。无图必分类！"}'></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6.3 -->
+  <section class="ch" id="s63">
+    <div class="sec-head">
+      <div>
+        <p class="kicker">6.3</p>
+        <h2 class="serif">角</h2>
+        <p class="sub">角的概念与度分秒 · 角的比较与平分线 · 余角和补角 · 方位角</p>
+      </div>
+      <button type="button" class="checkin" data-check="6.3" aria-pressed="false">学完打卡</button>
+    </div>
+    <div class="stack">
+      <div class="card">
+        <h3 class="serif">角是什么，怎么记</h3>
+        <p>有<b>公共端点</b>的两条射线组成的图形叫做角，公共端点是<b>顶点</b>，两条射线是角的<b>边</b>。角也可以看成一条射线绕着端点<b>旋转</b>所形成的图形——转到成一直线时是平角，转满一周是周角。</p>
+        <p class="key"><span class="tag">要点</span>记法：∠AOB（顶点字母写在中间）、∠O（顶点处只有一个角时）、∠1、∠α。用三个字母时，顶点必须在中间！</p>
+        <p class="key"><span class="tag">要点</span>比较角的大小：度量法或叠合法，和比较线段是同一套思路。</p>
+      </div>
+
+      <div class="card">
+        <h3 class="serif">度、分、秒换算器</h3>
+        <p style="font-weight:500">小数度 → 度分秒</p>
+        <div class="inline-flex">
+          <input class="num-input" id="dmsDeg" inputmode="decimal" value="35.5" aria-label="以度为单位的角" />
+          <span style="font-size:1.1rem">° =</span>
+          <span id="dmsOut" style="font-size:1.25rem;font-weight:700;color:var(--accent)"></span>
+        </div>
+        <p class="muted">算法：小数部分 ×60 得分，分的小数部分再 ×60 得秒。试试 35.5、90.25、12.34。</p>
+        <p style="font-weight:500">度分秒 → 小数度</p>
+        <div class="inline-flex">
+          <input class="num-input sm" id="dmsD" inputmode="numeric" value="72" aria-label="度" /><span>°</span>
+          <input class="num-input sm" id="dmsM" inputmode="numeric" value="24" aria-label="分" /><span>′</span>
+          <input class="num-input sm" id="dmsS" inputmode="numeric" value="36" aria-label="秒" /><span>″ =</span>
+          <span id="dmsDec" style="font-size:1.25rem;font-weight:700;color:var(--teal)"></span>
+        </div>
+        <p class="muted">1° = 60′，1′ = 60″（六十进制，和时间一样）。角的加减也按六十进制借位、进位。</p>
+        <p class="key"><span class="tag">要点</span>角的度量单位：度（°）、分（′）、秒（″）。1 周角 = 360°，1 平角 = 180°，1 直角 = 90°。量角器读数时注意：从哪条边起读，就看哪一圈刻度。</p>
+      </div>
+
+      <div class="card">
+        <h3 class="serif">角的平分线</h3>
+        <p>OM 平分 ∠AOB，ON 平分 ∠BOC。拖动两个滑杆，观察 <b>∠MON</b> 和 ∠AOC 的关系。</p>
+        <svg id="bisSvg" viewBox="0 0 260 185" width="340" role="img" aria-label="双角平分线演示"></svg>
+        <label class="slider">∠AOB = <span id="aobVal">100</span>°
+          <input type="range" id="aobRange" min="20" max="130" step="10" value="100" aria-label="角 AOB 度数" /></label>
+        <label class="slider">∠BOC = <span id="bocVal">40</span>°
+          <input type="range" id="bocRange" min="10" max="60" step="10" value="40" aria-label="角 BOC 度数" /></label>
+        <div class="grid3" id="bisInfo"></div>
+        <p class="key"><span class="tag">要点</span>角平分线把角分成相等的两个角：OC 平分 ∠AOB ⇔ ∠AOC = ∠COB = ½∠AOB。它和线段中点是「一对双胞胎」。</p>
+        <p class="key"><span class="tag">要点</span><b>双角平分线模型</b>：∠MON = ½∠AOC，与公共边 OB 的位置无关——和双中点 MN = ½AB 是同一个套路。</p>
+        <div class="quick" data-quick='{"q":"∠AOB = 80°，OC 是它的平分线，则 ∠AOC =？","options":["160°","40°","80°"],"answer":1,"explain":"平分线分一半：80°÷2=40°。"}'></div>
+      </div>
+
+      <div class="card">
+        <h3 class="serif">余角和补角</h3>
+        <p class="key"><span class="tag">要点</span>两个角的和等于 <b>90°</b>（直角），就说这两个角<b>互为余角</b>；和等于 <b>180°</b>（平角），就说它们<b>互为补角</b>。注意：「互为」是两个角之间的关系，不能说「一个角是余角」。</p>
+        <p class="key"><span class="tag">要点</span>性质：<b>同角（或等角）的余角相等；同角（或等角）的补角相等。</b>回到首屏作图台拖一拖：角变大，它的余角、补角就变小。</p>
+        <div class="quick" data-quick='{"q":"∠α 的补角是 110°，则 ∠α 的余角是？","options":["20°","70°","110°"],"answer":0,"explain":"∠α = 180°−110° = 70°，余角 = 90°−70° = 20°。"}'></div>
+      </div>
+
+      <div class="card">
+        <h3 class="serif">方位角：北偏东多少度</h3>
+        <div class="flexrow">
+          <svg id="compassSvg" viewBox="0 0 220 220" width="240" role="img" aria-label="方位角罗盘"></svg>
+          <div class="grow" style="width:100%">
+            <p style="font-size:1.1rem">目标在观测点的 <b id="compassName" style="color:var(--accent)"></b></p>
+            <input type="range" id="compassRange" min="0" max="355" step="5" value="35" aria-label="方位方向（从正北顺时针）" />
+            <p class="key"><span class="tag">要点</span>方位角以<b>正北或正南</b>为基准：「北偏东 35°」= 从正北向东转 35°。东北方向 = 北偏东 45°，东南 = 南偏东 45°。</p>
+            <div class="quick" data-quick='{"q":"「南偏西 30°」的方向，和正西方向的夹角是？","options":["30°","60°","150°"],"answer":1,"explain":"从正南向西转 30°，离正西还差 90°−30°=60°。"}'></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- 6.4 -->
+  <section class="ch" id="s64">
+    <div class="sec-head">
+      <div>
+        <p class="kicker">6.4 · 课题学习</p>
+        <h2 class="serif">长方体包装纸盒</h2>
+        <p class="sub">把这一章学的东西用起来：展开图、相对面、表面积</p>
+      </div>
+      <button type="button" class="checkin" data-check="6.4" aria-pressed="false">学完打卡</button>
+    </div>
+    <div class="stack">
+      <div class="card">
+        <h3 class="serif">动手设计一个纸盒</h3>
+        <p>课题学习的任务：用硬纸板做一个长方体包装盒。步骤是<b>先画展开图 → 剪下来 → 沿棱折叠 → 粘贴成型</b>。拖动滑杆改变长、宽、高，看展开图和用料（表面积）怎么变。</p>
+        <svg id="boxSvg" viewBox="0 0 360 230" width="440" role="img" aria-label="长方体展开图"></svg>
+        <label class="slider">长 = <span id="boxLVal">10</span> cm
+          <input type="range" id="boxL" min="4" max="16" step="1" value="10" aria-label="长方体的长" /></label>
+        <label class="slider">宽 = <span id="boxWVal">6</span> cm
+          <input type="range" id="boxW" min="3" max="12" step="1" value="6" aria-label="长方体的宽" /></label>
+        <label class="slider">高 = <span id="boxHVal">4</span> cm
+          <input type="range" id="boxH" min="2" max="10" step="1" value="4" aria-label="长方体的高" /></label>
+        <div class="grid3" id="boxInfo"></div>
+        <p class="key"><span class="tag">要点</span>长方体有 <b>6 个面</b>，相对的面形状、大小完全相同。展开图里找相对面还是那句口诀：<b>隔一个面找相对面</b>。</p>
+        <p class="key"><span class="tag">要点</span>表面积 = 2×(长×宽 + 长×高 + 宽×高)，它决定<b>至少要用多少纸板</b>；实际制作时还要在粘贴处多留一小条边，所以用料比表面积多一点。</p>
+        <p class="key"><span class="tag">要点</span>同样的体积，形状越接近正方体，表面积越小、用料越省——这就是为什么很多包装盒做得方方正正。</p>
+        <div class="quick" data-quick='{"q":"做一个长 5 cm、宽 4 cm、高 3 cm 的长方体纸盒（不算粘贴边），至少需要多少平方厘米纸板？","options":["60 cm²","94 cm²","47 cm²"],"answer":1,"explain":"表面积 = 2×(5×4 + 5×3 + 4×3) = 2×47 = 94 cm²。60 是体积，47 是只算了三组面的一半。"}'></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 复习 -->
+  <section class="ch" id="review">
+    <div class="sec-head">
+      <div>
+        <p class="kicker">小结</p>
+        <h2 class="serif">章末复习</h2>
+        <p class="sub">一张知识地图 + 易错清单，考前扫一遍</p>
+      </div>
+      <button type="button" class="checkin" data-check="review" aria-pressed="false">学完打卡</button>
+    </div>
+    <div class="stack">
+      <div class="card">
+        <h3 class="serif">知识地图</h3>
+        <ul class="tight" style="list-style:none;padding-left:0">
+          <li><b>6.1 几何图形</b>：立体/平面分类 → 三视图 → 展开图（相对面隔一格）→ 点线面体（点动成线、线动成面、面动成体）</li>
+          <li><b>6.2 线</b>：直线/射线/线段的区别 → 两点确定一条直线 → 两点之间线段最短（距离）→ 中点与双中点 MN = ½AB</li>
+          <li><b>6.3 角</b>：表示方法 → 度分秒（六十进制）→ 角平分线与双平分线 ∠MON = ½∠AOC → 余角补角 → 方位角</li>
+          <li><b>6.4 课题学习</b>：设计长方体包装纸盒——展开图、相对面、表面积算用料</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3 class="serif">易错清单（丢分重灾区）</h3>
+        <ul class="tight">
+          <li><b>无图必分类</b>：点在直线上、射线在角外——没给图就分两种情况讨论。</li>
+          <li>射线记法顺序不能换：射线 AB 的端点是 A，射线 BA 是另一条。</li>
+          <li>度分秒是六十进制：35.5° = 35°30′，不是 35°5′；角的加减借位借 60。</li>
+          <li>余角、补角是<b>两个角</b>的关系；≥90° 的角没有余角。</li>
+          <li>「两点间的距离」是线段的<b>长度</b>（一个数），不是线段本身。</li>
+          <li>正方体展开图出现「田」字格，一定折不成正方体。</li>
+          <li>数线段/数角用公式：n 个点 → n(n−1)/2 条线段；n 条射线共顶点 → n(n−1)/2 个角。</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- 闯关 -->
+  <section class="ch" id="quiz">
+    <p class="kicker">闯关</p>
+    <h2 class="serif" style="font-size:1.9rem;margin:.25rem 0 0">章末小测 · 10 题</h2>
+    <p class="sub muted" id="quizSub">覆盖整章考点，交卷后每题都有解析。</p>
+    <div id="quizBox"></div>
+    <div id="quizFoot"></div>
+    <p class="center" id="allDoneMsg" role="status" style="display:none;font-size:1.1rem;font-weight:600;color:var(--teal)">✓ 五个部分全部打卡完成，第六章通关！</p>
+  </section>
+</main>
+
+<script>
+(function(){
+"use strict";
+var $=function(id){return document.getElementById(id)};
+function rad(d){return d*Math.PI/180}
+function polar(cx,cy,r,deg){return{x:cx+r*Math.cos(rad(deg)),y:cy-r*Math.sin(rad(deg))}}
+function arcPath(cx,cy,r,from,to){
+  var a=polar(cx,cy,r,from),b=polar(cx,cy,r,to);
+  var large=Math.abs(to-from)>180?1:0, sweep=to>from?0:1;
+  return "M "+a.x+" "+a.y+" A "+r+" "+r+" 0 "+large+" "+sweep+" "+b.x+" "+b.y;
+}
+function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;")}
+
+/* ---------- 进度（保存在本机浏览器，可导出/导入） ---------- */
+var KEY="geo6-offline-progress-v1";
+var progress={done:{},best:null,attempts:0};
+try{
+  var saved=window.localStorage.getItem(KEY);
+  if(saved){var p=JSON.parse(saved); if(p&&typeof p==="object") progress={done:p.done||{},best:(typeof p.best==="number"?p.best:null),attempts:p.attempts||0};}
+}catch(e){}
+function saveProgress(){
+  try{window.localStorage.setItem(KEY,JSON.stringify(progress));}catch(e){}
+  renderProgress();
+}
+function renderProgress(){
+  var keys=["6.1","6.2","6.3","6.4","review"], n=0;
+  keys.forEach(function(k){if(progress.done[k])n++});
+  $("progText").textContent="进度 "+n+"/5"+(progress.best!==null?" · 闯关最佳 "+progress.best+"/10":"");
+  $("progBar").style.width=(n/5*100)+"%";
+  document.querySelectorAll("[data-check]").forEach(function(btn){
+    var done=!!progress.done[btn.getAttribute("data-check")];
+    btn.textContent=done?"✓ 已学完":"学完打卡";
+    btn.classList.toggle("done",done);
+    btn.setAttribute("aria-pressed",done?"true":"false");
+  });
+  document.querySelectorAll("[data-nav]").forEach(function(a){
+    var k=a.getAttribute("data-nav");
+    var label=a.textContent.replace(/^✓ /,"");
+    a.textContent=(progress.done[k]?"✓ ":"")+label;
+  });
+  $("allDoneMsg").style.display=(n===5)?"block":"none";
+  $("quizSub").textContent="覆盖整章考点，交卷后每题都有解析。"+
+    (progress.best!==null?" 历史最佳 "+progress.best+"/10（共闯关 "+progress.attempts+" 次）":"");
+}
+document.querySelectorAll("[data-check]").forEach(function(btn){
+  btn.addEventListener("click",function(){
+    var k=btn.getAttribute("data-check");
+    progress.done[k]=!progress.done[k];
+    saveProgress();
+  });
+});
+
+/* ---------- 下载离线文件 / 进度导出导入 ---------- */
+function download(name,text,type){
+  var blob=new Blob([text],{type:type});
+  var url=URL.createObjectURL(blob);
+  var a=document.createElement("a");
+  a.href=url;a.download=name;
+  document.body.appendChild(a);a.click();a.remove();
+  setTimeout(function(){URL.revokeObjectURL(url)},2000);
+}
+$("downloadBtn").addEventListener("click",function(){
+  var html="<!doctype html>\n"+document.documentElement.outerHTML;
+  download("第六章-几何图形初步-离线版.html",html,"text/html;charset=utf-8");
+  $("offlineMsg").textContent="已生成离线文件。把它拷到 Windows 电脑上双击打开即可，不用联网。";
+});
+$("exportBtn").addEventListener("click",function(){
+  download("第六章-学习进度.json",JSON.stringify(progress,null,2),"application/json");
+  $("offlineMsg").textContent="进度已导出。在另一台电脑上打开离线文件后，点「导入进度」选这个文件即可。";
+});
+$("importBtn").addEventListener("click",function(){$("importFile").click()});
+$("importFile").addEventListener("change",function(){
+  var f=this.files&&this.files[0]; if(!f)return;
+  var reader=new FileReader();
+  reader.onload=function(){
+    try{
+      var p=JSON.parse(String(reader.result));
+      if(!p||typeof p!=="object"||typeof p.done!=="object")throw new Error("bad");
+      progress={done:p.done||{},best:(typeof p.best==="number"?p.best:null),attempts:p.attempts||0};
+      saveProgress();
+      $("offlineMsg").textContent="进度导入成功，打卡和最佳成绩已恢复。";
+    }catch(e){
+      $("offlineMsg").textContent="这个文件读不出来，请选之前导出的「第六章-学习进度.json」。";
+    }
+  };
+  reader.readAsText(f);
+  this.value="";
+});
+
+/* ---------- 小练习 ---------- */
+document.querySelectorAll("[data-quick]").forEach(function(box){
+  var d=JSON.parse(box.getAttribute("data-quick"));
+  var html="<p>✎ 小练习："+esc(d.q)+"</p><div class=\"opts\">";
+  d.options.forEach(function(opt,i){
+    html+="<button type=\"button\" class=\"opt\" data-i=\""+i+"\" aria-label=\"选项 "+esc(opt)+"\">"+esc(opt)+"</button>";
+  });
+  html+="</div><p class=\"fb\" role=\"status\" style=\"display:none\"></p>";
+  box.innerHTML=html;
+  var fb=box.querySelector(".fb");
+  box.querySelectorAll(".opt").forEach(function(btn){
+    btn.addEventListener("click",function(){
+      var i=Number(btn.getAttribute("data-i"));
+      box.querySelectorAll(".opt").forEach(function(b,j){
+        b.className="opt"+(j===d.answer?" right":(j===i?" wrong":" dim"));
+      });
+      fb.style.display="block";
+      fb.textContent=(i===d.answer?"✓ 答对了！":"✗ 再想想。")+" "+d.explain;
+    });
+  });
+});
+
+/* ---------- 首屏作图台 ---------- */
+function renderAngle(){
+  var deg=Number($("angleRange").value),cx=70,cy=150,r=120;
+  var end=polar(cx,cy,r,deg),tip=polar(cx,cy,r+18,deg),lab=polar(cx,cy,r+30,deg);
+  var type=deg<90?"锐角":deg===90?"直角":deg<180?"钝角":"平角";
+  $("angleSvg").innerHTML=
+    "<path d=\"M "+cx+" "+cy+" L "+(cx+r)+" "+cy+" A "+r+" "+r+" 0 0 0 "+end.x+" "+end.y+" Z\" fill=\"var(--accent)\" opacity=\"0.14\"/>"+
+    "<line x1=\""+cx+"\" y1=\""+cy+"\" x2=\""+(cx+r+18)+"\" y2=\""+cy+"\" stroke=\"var(--ink)\" stroke-width=\"2.5\"/>"+
+    "<line x1=\""+cx+"\" y1=\""+cy+"\" x2=\""+tip.x+"\" y2=\""+tip.y+"\" stroke=\"var(--accent)\" stroke-width=\"2.5\"/>"+
+    "<path d=\""+arcPath(cx,cy,42,0,deg)+"\" fill=\"none\" stroke=\"var(--teal)\" stroke-width=\"2\"/>"+
+    "<circle cx=\""+cx+"\" cy=\""+cy+"\" r=\"4\" fill=\"var(--ink)\"/>"+
+    "<circle cx=\""+end.x+"\" cy=\""+end.y+"\" r=\"6\" fill=\"var(--accent)\" stroke=\"#fff\" stroke-width=\"2\"/>"+
+    "<text x=\""+(cx-16)+"\" y=\""+(cy+18)+"\" font-size=\"15\" fill=\"var(--ink)\" font-weight=\"bold\">O</text>"+
+    "<text x=\""+(cx+r+20)+"\" y=\""+(cy+5)+"\" font-size=\"15\" fill=\"var(--ink)\">A</text>"+
+    "<text x=\""+(lab.x-4)+"\" y=\""+(lab.y+4)+"\" font-size=\"15\" fill=\"var(--accent)\">B</text>"+
+    "<text x=\""+(cx+52)+"\" y=\""+(cy-12)+"\" font-size=\"15\" fill=\"var(--teal)\" font-weight=\"bold\">"+deg+"°</text>";
+  $("angleInfo").innerHTML="∠AOB = <b style=\"font-size:1.25rem\">"+deg+"°</b>，它是<b style=\"color:var(--accent)\">"+type+"</b>";
+  $("angleYu").textContent="余角："+(deg<90?(90-deg)+"°（与它相加得 90°）":"没有（≥90° 的角没有余角）");
+  $("angleBu").textContent="补角："+(deg<180?(180-deg)+"°（与它相加得 180°）":"没有（平角没有补角）");
+}
+$("angleRange").addEventListener("input",renderAngle);
+
+/* ---------- 6.1 分类游戏 ---------- */
+var SHAPES=[
+  {name:"圆柱",solid:true,note:"各部分不都在同一平面内，是立体图形"},
+  {name:"三角形",solid:false,note:"各部分都在同一平面内，是平面图形"},
+  {name:"正方体",solid:true,note:"由 6 个面围成的立体图形"},
+  {name:"圆",solid:false,note:"平面图形"},
+  {name:"圆锥",solid:true,note:"立体图形，底面是圆、侧面展开是扇形"},
+  {name:"线段",solid:false,note:"平面图形（也是最基本的图形之一）"},
+  {name:"球",solid:true,note:"立体图形，只有一个曲面"},
+  {name:"角",solid:false,note:"由两条有公共端点的射线组成，平面图形"},
+  {name:"四棱锥",solid:true,note:"底面是四边形，侧面是 4 个三角形"},
+  {name:"长方形",solid:false,note:"平面图形"}
+];
+var cIdx=0,cScore=0,cFb="";
+function renderClassify(){
+  var box=$("classifyBox"),cur=SHAPES[cIdx];
+  if(!cur){
+    box.innerHTML="<div class=\"center\"><p style=\"font-size:1.1rem\">分完了！答对 <b style=\"color:var(--accent)\">"+cScore+" / "+SHAPES.length+"</b></p>"+
+      "<button type=\"button\" class=\"big-btn btn-ink\" id=\"classifyAgain\">再来一轮</button></div>";
+    $("classifyAgain").addEventListener("click",function(){cIdx=0;cScore=0;cFb="";renderClassify()});
+    return;
+  }
+  box.innerHTML="<p class=\"muted\">第 "+(cIdx+1)+" / "+SHAPES.length+" 个 · 已答对 "+cScore+"</p>"+
+    "<p class=\"serif center\" style=\"font-size:2.4rem;font-weight:700;padding:1rem 0;margin:0\">"+cur.name+"</p>"+
+    "<div class=\"center\" style=\"display:flex;justify-content:center;gap:.75rem;flex-wrap:wrap\">"+
+    "<button type=\"button\" class=\"big-btn btn-teal\" id=\"chooseSolid\">立体图形</button>"+
+    "<button type=\"button\" class=\"big-btn btn-accent\" id=\"chooseFlat\">平面图形</button></div>"+
+    (cFb?"<p class=\"center\" role=\"status\" style=\"font-size:.9rem\">"+esc(cFb)+"</p>":"");
+  function choose(solid){
+    var right=solid===cur.solid;
+    if(right)cScore++;
+    cFb=(right?"✓":"✗")+"「"+cur.name+"」"+cur.note+"。";
+    cIdx++;renderClassify();
+  }
+  $("chooseSolid").addEventListener("click",function(){choose(true)});
+  $("chooseFlat").addEventListener("click",function(){choose(false)});
+}
+
+/* ---------- 6.1 三视图 ---------- */
+var HEIGHTS=[[2,1,0],[1,3,1]];
+function renderHeights(){
+  var html="";
+  HEIGHTS.forEach(function(row){row.forEach(function(h){
+    html+="<div class=\""+(h>0?"":"empty")+"\">"+(h>0?h:"·")+"</div>";
+  })});
+  $("heightGrid").innerHTML=html;
+}
+function renderView(view){
+  var grid,label;
+  if(view==="top"){
+    grid=HEIGHTS.map(function(r){return r.map(function(h){return h>0})});
+    label="从上面看";
+  }else{
+    var sil=view==="front"
+      ?[0,1,2].map(function(c){return Math.max(HEIGHTS[0][c],HEIGHTS[1][c])})
+      :HEIGHTS.map(function(r){return Math.max.apply(null,r)});
+    grid=[0,1,2].map(function(i){return sil.map(function(h){return h>=3-i})});
+    label=view==="front"?"从前面看":"从左面看";
+  }
+  $("viewGrid").innerHTML=grid.map(function(row){
+    return "<div class=\"vr\">"+row.map(function(on){
+      return "<div class=\"vc"+(on?" on":"")+"\"></div>"}).join("")+"</div>";
+  }).join("");
+  $("viewLabel").textContent=label+"（2 排 × 3 列的积木）";
+  document.querySelectorAll("#viewTabs .tab").forEach(function(t){
+    t.classList.toggle("on",t.getAttribute("data-view")===view);
+  });
+}
+document.querySelectorAll("#viewTabs .tab").forEach(function(t){
+  t.addEventListener("click",function(){renderView(t.getAttribute("data-view"))});
+});
+
+/* ---------- 6.1 展开图 ---------- */
+var NET=[
+  {label:"上",col:1,row:0,opposite:"下"},
+  {label:"左",col:0,row:1,opposite:"右"},
+  {label:"前",col:1,row:1,opposite:"后"},
+  {label:"右",col:2,row:1,opposite:"左"},
+  {label:"后",col:3,row:1,opposite:"前"},
+  {label:"下",col:1,row:2,opposite:"上"}
+];
+function renderNet(picked){
+  var opp=null;
+  NET.forEach(function(f){if(f.label===picked)opp=f.opposite});
+  var html="";
+  for(var row=0;row<3;row++)for(var col=0;col<4;col++){
+    var face=null;
+    NET.forEach(function(f){if(f.col===col&&f.row===row)face=f});
+    if(!face){html+="<div class=\"blank\"></div>";continue}
+    var cls=face.label===picked?"picked":(face.label===opp?"opp":"");
+    html+="<button type=\"button\" class=\"serif "+cls+"\" data-face=\""+face.label+"\" aria-label=\"面 "+face.label+"\">"+face.label+"</button>";
+  }
+  $("netGrid").innerHTML=html;
+  document.querySelectorAll("#netGrid button").forEach(function(b){
+    b.addEventListener("click",function(){renderNet(b.getAttribute("data-face"))});
+  });
+  if(picked){
+    $("netMsg").innerHTML="「"+picked+"」的相对面是「<b style=\"color:var(--teal)\">"+opp+"</b>」。口诀：<b>隔一个面找相对面</b>（跳一格）。";
+  }
+}
+
+/* ---------- 6.1 点线面体 ---------- */
+var MOTIONS=[
+  {name:"点动成线",desc:"一个点沿某个方向移动，扫出一条线。",example:"流星划过夜空、笔尖在纸上移动，轨迹是一条线",
+   svg:"<path d=\"M 30 100 Q 160 10 290 70\" fill=\"none\" stroke=\"var(--accent)\" stroke-width=\"2.5\" stroke-dasharray=\"6 5\"/><circle cx=\"290\" cy=\"70\" r=\"6\" fill=\"var(--accent)\"/><circle cx=\"30\" cy=\"100\" r=\"4\" fill=\"var(--ink)\"/><text x=\"120\" y=\"45\" font-size=\"14\" fill=\"var(--dim)\">点的轨迹 = 线</text>"},
+  {name:"线动成面",desc:"一条线沿某个方向移动，扫出一个面。",example:"汽车雨刷摆动扫出一个扇面",
+   svg:"<path d=\"M 160 115 L 60 35 A 128 128 0 0 1 260 35 Z\" fill=\"var(--teal)\" opacity=\"0.18\"/><line x1=\"160\" y1=\"115\" x2=\"60\" y2=\"35\" stroke=\"var(--teal)\" stroke-width=\"2.5\"/><line x1=\"160\" y1=\"115\" x2=\"260\" y2=\"35\" stroke=\"var(--accent)\" stroke-width=\"2.5\"/><circle cx=\"160\" cy=\"115\" r=\"4\" fill=\"var(--ink)\"/><text x=\"128\" y=\"80\" font-size=\"14\" fill=\"var(--dim)\">扫出的扇面</text>"},
+  {name:"面动成体",desc:"一个面沿某个方向移动，扫出一个体。",example:"长方形绕一边旋转一周得到圆柱；直角三角形绕直角边旋转得到圆锥",
+   svg:"<ellipse cx=\"160\" cy=\"35\" rx=\"62\" ry=\"16\" fill=\"var(--soft)\" stroke=\"var(--teal)\" stroke-width=\"2\"/><path d=\"M 98 35 L 98 100 A 62 16 0 0 0 222 100 L 222 35\" fill=\"var(--teal)\" opacity=\"0.15\" stroke=\"var(--teal)\" stroke-width=\"2\"/><line x1=\"160\" y1=\"12\" x2=\"160\" y2=\"118\" stroke=\"var(--accent)\" stroke-width=\"2\" stroke-dasharray=\"5 4\"/><text x=\"168\" y=\"70\" font-size=\"14\" fill=\"var(--dim)\">长方形绕轴旋转 → 圆柱</text>"}
+];
+function renderMotion(i){
+  var m=MOTIONS[i];
+  $("motionSvg").innerHTML=m.svg;
+  $("motionText").innerHTML="<b>"+m.desc+"</b>生活中的例子："+m.example+"。";
+  document.querySelectorAll("#motionTabs .tab").forEach(function(t){
+    t.classList.toggle("on",Number(t.getAttribute("data-motion"))===i);
+  });
+}
+document.querySelectorAll("#motionTabs .tab").forEach(function(t){
+  t.addEventListener("click",function(){renderMotion(Number(t.getAttribute("data-motion")))});
+});
+
+/* ---------- 6.2 三种线 ---------- */
+var LINE_INFO={
+  line:{name:"直线",ends:"0 个端点",extend:"向两方无限延伸",measure:"不能度量长度",notation:"直线 AB 或直线 l"},
+  ray:{name:"射线",ends:"1 个端点",extend:"向一方无限延伸",measure:"不能度量长度",notation:"射线 AB（A 是端点，顺序不能换）"},
+  segment:{name:"线段",ends:"2 个端点",extend:"不能延伸",measure:"可以度量长度",notation:"线段 AB（或线段 a）"}
+};
+function renderLine(kind){
+  var info=LINE_INFO[kind],ax=90,bx=240,y=60,s="";
+  if(kind==="line")s+="<line x1=\"18\" y1=\""+y+"\" x2=\"322\" y2=\""+y+"\" stroke=\"var(--ink)\" stroke-width=\"2.5\"/>";
+  if(kind==="ray")s+="<line x1=\""+ax+"\" y1=\""+y+"\" x2=\"322\" y2=\""+y+"\" stroke=\"var(--ink)\" stroke-width=\"2.5\"/>";
+  if(kind==="segment")s+="<line x1=\""+ax+"\" y1=\""+y+"\" x2=\""+bx+"\" y2=\""+y+"\" stroke=\"var(--ink)\" stroke-width=\"3.5\"/>";
+  if(kind==="line")s+="<path d=\"M18 60 l12 -5 v10 Z M322 60 l-12 -5 v10 Z\" fill=\"var(--accent)\"/>";
+  if(kind==="ray")s+="<path d=\"M322 60 l-12 -5 v10 Z\" fill=\"var(--accent)\"/>";
+  s+="<circle cx=\""+ax+"\" cy=\""+y+"\" r=\"5\" fill=\"var(--accent)\" stroke=\"#fff\" stroke-width=\"1.5\"/>"+
+     "<circle cx=\""+bx+"\" cy=\""+y+"\" r=\"5\" fill=\"var(--accent)\" stroke=\"#fff\" stroke-width=\"1.5\"/>"+
+     "<text x=\""+(ax-5)+"\" y=\""+(y-14)+"\" font-size=\"16\" font-weight=\"bold\" fill=\"var(--ink)\">A</text>"+
+     "<text x=\""+(bx-5)+"\" y=\""+(y-14)+"\" font-size=\"16\" font-weight=\"bold\" fill=\"var(--ink)\">B</text>";
+  if(kind==="segment")s+="<text x=\""+((ax+bx)/2-24)+"\" y=\""+(y+28)+"\" font-size=\"14\" fill=\"var(--teal)\">长度可量</text>";
+  $("lineSvg").innerHTML=s;
+  var cells=[["端点",info.ends],["延伸",info.extend],["长度",info.measure],["记法",info.notation]];
+  $("lineInfo").innerHTML=cells.map(function(c){
+    return "<div class=\"cell\"><span class=\"k\">"+c[0]+"</span><span class=\"v\">"+c[1]+"</span></div>";
+  }).join("");
+  document.querySelectorAll("#lineTabs .tab").forEach(function(t){
+    t.classList.toggle("on",t.getAttribute("data-line")===kind);
+  });
+}
+document.querySelectorAll("#lineTabs .tab").forEach(function(t){
+  t.addEventListener("click",function(){renderLine(t.getAttribute("data-line"))});
+});
+
+/* ---------- 6.2 线段最短 ---------- */
+function renderShort(){
+  var h=Number($("shortRange").value),ax=40,bx=300,y=120,mx=(ax+bx)/2,my=y-h;
+  var straight=bx-ax,detour=2*Math.hypot(mx-ax,h);
+  $("shortSvg").innerHTML=
+    "<polyline points=\""+ax+","+y+" "+mx+","+my+" "+bx+","+y+"\" fill=\"none\" stroke=\"var(--accent)\" stroke-width=\"2.5\" stroke-dasharray=\"7 5\"/>"+
+    "<line x1=\""+ax+"\" y1=\""+y+"\" x2=\""+bx+"\" y2=\""+y+"\" stroke=\"var(--teal)\" stroke-width=\"3.5\"/>"+
+    "<circle cx=\""+ax+"\" cy=\""+y+"\" r=\"6\" fill=\"var(--ink)\"/>"+
+    "<circle cx=\""+bx+"\" cy=\""+y+"\" r=\"6\" fill=\"var(--ink)\"/>"+
+    "<circle cx=\""+mx+"\" cy=\""+my+"\" r=\"5\" fill=\"var(--accent)\"/>"+
+    "<text x=\""+(ax-6)+"\" y=\""+(y+24)+"\" font-size=\"16\" font-weight=\"bold\" fill=\"var(--ink)\">A</text>"+
+    "<text x=\""+(bx-6)+"\" y=\""+(y+24)+"\" font-size=\"16\" font-weight=\"bold\" fill=\"var(--ink)\">B</text>"+
+    "<text x=\""+(mx+10)+"\" y=\""+(my+4)+"\" font-size=\"14\" fill=\"var(--accent)\">绕行点</text>";
+  $("shortText").innerHTML="直达线段 AB 长 <b style=\"color:var(--teal)\">"+straight+"</b>；绕行折线长 <b style=\"color:var(--accent)\">"+detour.toFixed(0)+"</b>。"+
+    (h===0?"绕行点落在线段上时，两条路一样长——这正是「最短」。":"只要绕开一点点，就比直达长。");
+}
+$("shortRange").addEventListener("input",renderShort);
+
+/* ---------- 6.2 双中点 ---------- */
+function renderMid(){
+  var AB=12,ac=Number($("midRange").value);
+  var m=ac/2,n=ac+(AB-ac)/2,y=62;
+  function x(v){return 30+(v/AB)*280}
+  var pts=[["A",0,"var(--ink)"],["M",m,"var(--teal)"],["C",ac,"var(--accent)"],["N",n,"var(--teal)"],["B",AB,"var(--ink)"]];
+  var s="<line x1=\""+x(0)+"\" y1=\""+y+"\" x2=\""+x(AB)+"\" y2=\""+y+"\" stroke=\"var(--ink)\" stroke-width=\"3\"/>"+
+        "<line x1=\""+x(m)+"\" y1=\""+(y-16)+"\" x2=\""+x(n)+"\" y2=\""+(y-16)+"\" stroke=\"var(--accent)\" stroke-width=\"4\"/>";
+  pts.forEach(function(p){
+    s+="<circle cx=\""+x(p[1])+"\" cy=\""+y+"\" r=\""+(p[0]==="C"?7:5)+"\" fill=\""+p[2]+"\" stroke=\"#fff\" stroke-width=\"1.5\"/>"+
+       "<text x=\""+(x(p[1])-5)+"\" y=\""+(y+26)+"\" font-size=\"16\" font-weight=\"bold\" fill=\""+p[2]+"\">"+p[0]+"</text>";
+  });
+  s+="<text x=\""+((x(m)+x(n))/2-34)+"\" y=\""+(y-26)+"\" font-size=\"15\" font-weight=\"bold\" fill=\"var(--accent)\">MN = "+(n-m).toFixed(1)+"</text>";
+  $("midSvg").innerHTML=s;
+  $("midInfo").innerHTML=
+    "<div class=\"cell\">AC = <b>"+ac+"</b></div>"+
+    "<div class=\"cell\">CB = <b>"+(AB-ac)+"</b></div>"+
+    "<div class=\"cell\">MN = <b style=\"color:var(--accent)\">"+(n-m).toFixed(1)+"</b> 恒定！</div>";
+}
+$("midRange").addEventListener("input",renderMid);
+
+/* ---------- 6.3 度分秒 ---------- */
+function renderDms(){
+  var raw=$("dmsDeg").value,value=Number(raw);
+  var valid=raw.trim()!==""&&isFinite(value)&&value>=0&&value<=360;
+  if(valid){
+    var d=Math.floor(value),mf=(value-d)*60,min=Math.floor(mf+1e-9),sec=Math.round((mf-min)*60);
+    if(sec===60){sec=0;min++}
+    if(min===60){min=0;d++}
+    $("dmsOut").textContent=d+"°"+min+"′"+sec+"″";
+  }else{
+    $("dmsOut").textContent="请输入 0–360 的数";
+  }
+  var dd=Number($("dmsD").value)||0,mm=Number($("dmsM").value)||0,ss=Number($("dmsS").value)||0;
+  var dec=dd+mm/60+ss/3600;
+  $("dmsDec").textContent=dec.toFixed(4).replace(/0+$/,"").replace(/\.$/,"")+"°";
+}
+["dmsDeg","dmsD","dmsM","dmsS"].forEach(function(id){$(id).addEventListener("input",renderDms)});
+
+/* ---------- 6.3 双角平分线 ---------- */
+function renderBis(){
+  var aob=Number($("aobRange").value),boc=Number($("bocRange").value);
+  var cx=60,cy=160,r=125,om=aob/2,on=aob+boc/2,mon=on-om;
+  function ray(deg,color){
+    var p=polar(cx,cy,r,deg);
+    return "<line x1=\""+cx+"\" y1=\""+cy+"\" x2=\""+p.x+"\" y2=\""+p.y+"\" stroke=\""+color+"\" stroke-width=\"2.5\"/>";
+  }
+  function label(deg,text,color){
+    var p=polar(cx,cy,r+16,deg);
+    return "<text x=\""+(p.x-5)+"\" y=\""+(p.y+5)+"\" font-size=\"16\" font-weight=\"bold\" fill=\""+color+"\">"+text+"</text>";
+  }
+  $("bisSvg").innerHTML=
+    "<path d=\""+arcPath(cx,cy,52,om,on)+"\" fill=\"none\" stroke=\"var(--accent)\" stroke-width=\"3\"/>"+
+    ray(0,"var(--ink)")+ray(aob,"var(--ink)")+ray(aob+boc,"var(--ink)")+ray(om,"var(--teal)")+ray(on,"var(--teal)")+
+    "<circle cx=\""+cx+"\" cy=\""+cy+"\" r=\"4.5\" fill=\"var(--ink)\"/>"+
+    label(0,"A","var(--ink)")+label(om,"M","var(--teal)")+label(aob,"B","var(--ink)")+
+    label(on,"N","var(--teal)")+label(aob+boc,"C","var(--ink)")+
+    "<text x=\""+(cx-18)+"\" y=\""+(cy+16)+"\" font-size=\"15\" font-weight=\"bold\" fill=\"var(--ink)\">O</text>";
+  $("aobVal").textContent=aob;$("bocVal").textContent=boc;
+  $("bisInfo").innerHTML=
+    "<div class=\"cell\">∠AOC = <b>"+(aob+boc)+"°</b></div>"+
+    "<div class=\"cell\">∠MON = <b style=\"color:var(--accent)\">"+mon+"°</b></div>"+
+    "<div class=\"cell\">½∠AOC = <b>"+((aob+boc)/2)+"°</b></div>";
+}
+$("aobRange").addEventListener("input",renderBis);
+$("bocRange").addEventListener("input",renderBis);
+
+/* ---------- 6.3 方位角 ---------- */
+function renderCompass(){
+  var dir=Number($("compassRange").value),cx=110,cy=110,r=88;
+  var px=cx+r*Math.sin(rad(dir)),py=cy-r*Math.cos(rad(dir));
+  var d=((dir%360)+360)%360,name;
+  if(d===0)name="正北方向";
+  else if(d===90)name="正东方向";
+  else if(d===180)name="正南方向";
+  else if(d===270)name="正西方向";
+  else if(d<90)name="北偏东 "+d+"°";
+  else if(d<180)name="南偏东 "+(180-d)+"°";
+  else if(d<270)name="南偏西 "+(d-180)+"°";
+  else name="北偏西 "+(360-d)+"°";
+  $("compassSvg").innerHTML=
+    "<circle cx=\""+cx+"\" cy=\""+cy+"\" r=\""+r+"\" fill=\"none\" stroke=\"var(--border)\" stroke-width=\"2\"/>"+
+    "<line x1=\""+cx+"\" y1=\""+(cy-r)+"\" x2=\""+cx+"\" y2=\""+(cy+r)+"\" stroke=\"var(--dim)\" stroke-width=\"1.5\"/>"+
+    "<line x1=\""+(cx-r)+"\" y1=\""+cy+"\" x2=\""+(cx+r)+"\" y2=\""+cy+"\" stroke=\"var(--dim)\" stroke-width=\"1.5\"/>"+
+    "<line x1=\""+cx+"\" y1=\""+cy+"\" x2=\""+px+"\" y2=\""+py+"\" stroke=\"var(--accent)\" stroke-width=\"3\"/>"+
+    "<circle cx=\""+px+"\" cy=\""+py+"\" r=\"6\" fill=\"var(--accent)\" stroke=\"#fff\" stroke-width=\"2\"/>"+
+    "<circle cx=\""+cx+"\" cy=\""+cy+"\" r=\"4\" fill=\"var(--ink)\"/>"+
+    "<text x=\""+(cx-8)+"\" y=\""+(cy-r-6)+"\" font-size=\"16\" font-weight=\"bold\" fill=\"var(--ink)\">北</text>"+
+    "<text x=\""+(cx-8)+"\" y=\""+(cy+r+20)+"\" font-size=\"16\" fill=\"var(--ink)\">南</text>"+
+    "<text x=\""+(cx+r+4)+"\" y=\""+(cy+5)+"\" font-size=\"16\" fill=\"var(--ink)\">东</text>"+
+    "<text x=\""+(cx-r-22)+"\" y=\""+(cy+5)+"\" font-size=\"16\" fill=\"var(--ink)\">西</text>";
+  $("compassName").textContent=name;
+}
+$("compassRange").addEventListener("input",renderCompass);
+
+
+/* ---------- 6.4 长方体包装纸盒 ---------- */
+function renderBox(){
+  var L=Number($("boxL").value),W=Number($("boxW").value),H=Number($("boxH").value);
+  $("boxLVal").textContent=L;$("boxWVal").textContent=W;$("boxHVal").textContent=H;
+  var scale=Math.min(300/(2*H+2*W),190/(2*H+L));
+  var l=L*scale,w=W*scale,h=H*scale;
+  var x0=(360-(2*h+2*w))/2,y0=(230-(2*h+l))/2;
+  function rect(x,y,rw,rh,fill,label){
+    return "<rect x=\""+x+"\" y=\""+y+"\" width=\""+rw+"\" height=\""+rh+"\" fill=\""+fill+"\" stroke=\"var(--ink)\" stroke-width=\"1.5\"/>"+
+      "<text x=\""+(x+rw/2)+"\" y=\""+(y+rh/2+5)+"\" font-size=\"14\" text-anchor=\"middle\" fill=\"var(--ink)\">"+label+"</text>";
+  }
+  var s="";
+  s+=rect(x0+h,y0,w,h,"var(--soft)","后");
+  s+=rect(x0,y0+h,h,l,"var(--soft)","左");
+  s+=rect(x0+h,y0+h,w,l,"#fff","底");
+  s+=rect(x0+h+w,y0+h,h,l,"var(--soft)","右");
+  s+=rect(x0+2*h+w,y0+h,w,l,"var(--soft)","上");
+  s+=rect(x0+h,y0+h+l,w,h,"var(--soft)","前");
+  $("boxSvg").innerHTML=s;
+  var area=2*(L*W+L*H+W*H),vol=L*W*H;
+  $("boxInfo").innerHTML=
+    "<div class=\"cell\">表面积（用料）<br><b style=\"color:var(--accent)\">"+area+" cm²</b></div>"+
+    "<div class=\"cell\">体积（能装多少）<br><b>"+vol+" cm³</b></div>"+
+    "<div class=\"cell\">棱长总和<br><b>"+(4*(L+W+H))+" cm</b></div>";
+}
+["boxL","boxW","boxH"].forEach(function(id){$(id).addEventListener("input",renderBox)});
+
+/* ---------- 章末闯关 ---------- */
+var QUIZ=[
+  {q:"下列图形中，是立体图形的是",options:["圆","圆柱","角","线段"],answer:1,explain:"圆、角、线段都是平面图形，圆柱是立体图形。"},
+  {q:"正方体展开图里，与「前」相对的面（隔一个面）是",options:["上","左","后","下"],answer:2,explain:"相对面隔一个面：前 ↔ 后。"},
+  {q:"「笔尖在纸上移动画出线」说明",options:["点动成线","线动成面","面动成体","线线相交"],answer:0,explain:"点的轨迹是线。"},
+  {q:"把弯曲的公路改直，路程变短，依据是",options:["两点确定一条直线","两点之间线段最短","垂线段最短","中点性质"],answer:1,explain:"两点的所有连线中线段最短。"},
+  {q:"M 是线段 AB 的中点，AB = 14，则 AM =",options:["28","7","14","3.5"],answer:1,explain:"AM = ½AB = 7。"},
+  {q:"C 在 AB 上，M、N 分别是 AC、CB 的中点，AB = 10，则 MN =",options:["10","2.5","5","随 C 位置变化"],answer:2,explain:"双中点模型 MN = ½AB = 5，与 C 无关。"},
+  {q:"35.5° 化成度分秒是",options:["35°5′","35°30′","35°50′","35°15′"],answer:1,explain:"0.5° × 60 = 30′。"},
+  {q:"一个角是 40°，它的余角和补角分别是",options:["50° 和 140°","140° 和 50°","50° 和 130°","60° 和 140°"],answer:0,explain:"余角 90−40=50°，补角 180−40=140°。"},
+  {q:"OC 平分 ∠AOB，∠AOB = 76°，则 ∠BOC =",options:["152°","38°","76°","19°"],answer:1,explain:"76° ÷ 2 = 38°。"},
+  {q:"A、B、C 三点在同一直线上，AB = 8，BC = 3，则 AC =",options:["11","5","11 或 5","无法确定"],answer:2,explain:"无图要分类：C 在外侧 11，在之间 5。"}
+];
+var qAnswers=QUIZ.map(function(){return null}),qSubmitted=false;
+function renderQuiz(){
+  var html="";
+  QUIZ.forEach(function(item,qi){
+    html+="<div class=\"quiz-q\"><p>"+(qi+1)+". "+esc(item.q)+"</p><div class=\"opts\">";
+    item.options.forEach(function(opt,oi){
+      var picked=qAnswers[qi]===oi,cls="opt";
+      if(qSubmitted)cls+=oi===item.answer?" right":(picked?" wrong":" dim");
+      else if(picked)cls+=" picked";
+      html+="<button type=\"button\" class=\""+cls+"\" data-q=\""+qi+"\" data-o=\""+oi+"\""+
+        (qSubmitted?" disabled":"")+" aria-pressed=\""+picked+"\" aria-label=\"第 "+(qi+1)+" 题选项 "+esc(opt)+"\">"+esc(opt)+"</button>";
+    });
+    html+="</div>";
+    if(qSubmitted)html+="<p class=\"fb\" role=\"status\">"+(qAnswers[qi]===item.answer?"✓":"✗")+" "+esc(item.explain)+"</p>";
+    html+="</div>";
+  });
+  $("quizBox").innerHTML=html;
+  document.querySelectorAll("#quizBox .opt").forEach(function(btn){
+    btn.addEventListener("click",function(){
+      qAnswers[Number(btn.getAttribute("data-q"))]=Number(btn.getAttribute("data-o"));
+      renderQuiz();
+    });
+  });
+  var foot=$("quizFoot");
+  if(!qSubmitted){
+    var left=qAnswers.filter(function(a){return a===null}).length;
+    foot.innerHTML="<button type=\"button\" class=\"submit\" id=\"quizSubmit\""+(left?" disabled":"")+">"+
+      (left?"还有 "+left+" 题没答":"交卷看成绩")+"</button>";
+    if(!left)$("quizSubmit").addEventListener("click",function(){
+      qSubmitted=true;
+      var score=qAnswers.filter(function(a,i){return a===QUIZ[i].answer}).length;
+      progress.attempts++;
+      if(progress.best===null||score>progress.best)progress.best=score;
+      saveProgress();renderQuiz();
+    });
+  }else{
+    var score=qAnswers.filter(function(a,i){return a===QUIZ[i].answer}).length;
+    var msg=score===QUIZ.length?"，满分！这一章拿下了 🎉":
+      score>=8?"，很稳，再看看错题解析":
+      score>=6?"，不错，错题对应的小节再拖一遍演示":
+      "，别急，回到上面的演示慢慢玩一遍再来";
+    foot.innerHTML="<div class=\"center\" style=\"margin-top:1.2rem\">"+
+      "<p class=\"serif\" style=\"font-size:1.5rem;font-weight:700\">得分 "+score+" / "+QUIZ.length+msg+"</p>"+
+      "<button type=\"button\" class=\"btn-ghost\" id=\"quizAgain\">再闯一次</button></div>";
+    $("quizAgain").addEventListener("click",function(){
+      qAnswers=QUIZ.map(function(){return null});qSubmitted=false;renderQuiz();
+    });
+  }
+}
+
+/* ---------- 初始化 ---------- */
+renderProgress();
+renderAngle();
+renderClassify();
+renderHeights();
+renderView("front");
+renderNet(null);
+renderMotion(0);
+renderLine("segment");
+renderShort();
+renderMid();
+renderDms();
+renderBis();
+renderCompass();
+renderBox();
+renderQuiz();
+})();
+</script>
+</body>
+</html>

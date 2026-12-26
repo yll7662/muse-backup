@@ -1,0 +1,11 @@
+name: "recurring_podcast_start_timing"
+title: "Recurring Podcast Start Timing"
+description: "Start a recurring podcast on the cadence the user agreed to, without an extra immediate episode when a sample was already delivered."
+category: "Media"
+include_in_prompt: false
+amends:
+  skill: generate_podcast
+  reviewed_revision: be907071a634137ea1f945209d8c1b7c0965c1eab9d53c198232008b0066b8bd
+skill_improvement:
+  managed: true
+  status: active
